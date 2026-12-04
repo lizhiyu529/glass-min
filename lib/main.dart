@@ -951,13 +951,13 @@ class _OverlaysTab extends StatelessWidget {
             icon: CupertinoIcons.chat_bubble,
             onTap: toggle,
           ),
-          contentBuilder: (context) => const Padding(
-            padding: EdgeInsets.all(16),
+          contentBuilder: (context, close) => Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Popover',
                   style: TextStyle(
                     fontSize: 17,
@@ -965,12 +965,28 @@ class _OverlaysTab extends StatelessWidget {
                     color: CupertinoColors.black,
                   ),
                 ),
-                SizedBox(height: 6),
-                Text(
+                const SizedBox(height: 6),
+                const Text(
                   '气泡内容可以放任意 widget。',
                   style: TextStyle(
                     fontSize: 14,
                     color: CupertinoColors.systemGrey,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: GlassButton.custom(
+                    onTap: close,
+                    width: 80,
+                    height: 36,
+                    shape: const LiquidRoundedRectangle(borderRadius: 18),
+                    quality: GlassQuality.standard,
+                    useOwnLayer: true,
+                    child: const Text(
+                      'Done',
+                      style: TextStyle(fontSize: 14),
+                    ),
                   ),
                 ),
               ],
