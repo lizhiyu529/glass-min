@@ -55,13 +55,11 @@ jobs:
           # flutter create drops in a widget_test.dart that references the
           # template's MyApp class, which does not exist here. We ship no tests.
           rm -rf test
-          cat android/app/build.gradle.kts 2>/dev/null || cat android/app/build.gradle
 
-      - name: Apply app name, package id and icon
+      - name: Apply app name, package id, icon
         run: |
           set -e
 
-          # ── Application ID + namespace ───────────────────────────────────
           if [ -f android/app/build.gradle.kts ]; then
             sed -i "s|namespace = \"[^\"]*\"|namespace = \"${APP_ID}\"|" android/app/build.gradle.kts
             sed -i "s|applicationId = \"[^\"]*\"|applicationId = \"${APP_ID}\"|" android/app/build.gradle.kts
@@ -72,9 +70,6 @@ jobs:
             sed -i 's|minSdkVersion flutter.minSdkVersion|minSdkVersion 24|' android/app/build.gradle
           fi
 
-          # Move Kotlin sources to the new package directory. Gradle resolves
-          # the package from the `package` declaration, so the file path is
-          # cosmetic, but keeping them in sync avoids confusion.
           OLD_PKG_DIR=android/app/src/main/kotlin/com/lizhiyu/glass_min
           NEW_PKG_DIR=android/app/src/main/kotlin/$(echo "${APP_ID}" | tr '.' '/')
           if [ -d "$OLD_PKG_DIR" ] && [ "$OLD_PKG_DIR" != "$NEW_PKG_DIR" ]; then
@@ -87,15 +82,13 @@ jobs:
           fi
           find android/app/src/main/kotlin -name '*.kt' | xargs -r grep -H '^package'
 
-          # ── Launcher label ───────────────────────────────────────────────
           MANIFEST=android/app/src/main/AndroidManifest.xml
           sed -i "s|android:label=\"[^\"]*\"|android:label=\"${APP_NAME}\"|" "$MANIFEST"
           grep -q 'android.permission.INTERNET' "$MANIFEST" || \
             sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$MANIFEST"
 
-          # ── Launcher icon ────────────────────────────────────────────────
-          # Replace the Flutter default in every density bucket. Remove any
-          # adaptive-icon XML so the plain PNGs are what actually renders.
+          # Launcher icon: plain PNGs in every density bucket. Remove the
+          # adaptive-icon XML so the PNGs are what actually renders.
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           for dens in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             DIR="android/app/src/main/res/mipmap-$dens"
@@ -105,6 +98,68 @@ jobs:
           ls -la android/app/src/main/res/mipmap-xxxhdpi/
           echo "--- manifest ---"
           cat "$MANIFEST"
+
+      # Edge-to-edge. Dart-side SystemChrome only applies after Flutter's first
+      # frame; before that the window chrome comes from the theme. Without
+      # transparent bar colors here the nav bar is black on launch and stays
+      # black on Android 11.
+      - name: Write edge-to-edge themes
+        run: |
+          set -e
+          RES=android/app/src/main/res
+
+          mkdir -p "$RES/values" "$RES/values-v27"
+
+          cat > "$RES/values/styles.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
+XML
+
+          cat > "$RES/values-v27/styles.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
+XML
+
+          echo "--- values/styles.xml ---"
+          cat "$RES/values/styles.xml"
+          echo "--- values-v27/styles.xml ---"
+          cat "$RES/values-v27/styles.xml"
 
       - name: Patch root gradle (disable lint, heap)
         run: |
@@ -158,9 +213,11 @@ jobs:
           body: |
             Liquid Glass demo app. Package `com.lizhiyu.liquidglass`.
 
+            Tabs: Drag / Controls / Lists / Input / Overlays
+
             - ABI arm64-v8a, minSdk 24 (Android 7.0+)
             - GlassQuality.standard everywhere (single-pass shader)
-            - No assets, no video, no webview
+            - Edge-to-edge: transparent status + navigation bars
             - Build #${{ github.run_number }}
           files: out/liquid-glass-arm64-v8a.apk
           fail_on_unmatched_files: true
