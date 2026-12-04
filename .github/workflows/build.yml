@@ -48,6 +48,10 @@ jobs:
       - name: Scaffold Android platform
         run: |
           flutter create --platforms=android --org com.glassmin .
+          # flutter create drops in a widget_test.dart that references the
+          # template's MyApp class, which does not exist here. It also pulls
+          # in material_ui in the newer template. Delete it: we ship no tests.
+          rm -rf test
           cat android/app/build.gradle.kts 2>/dev/null || cat android/app/build.gradle
 
       - name: Patch manifest and gradle
@@ -83,8 +87,9 @@ jobs:
       - name: Pub get
         run: flutter pub get
 
-      - name: Analyze
-        run: flutter analyze --no-fatal-infos || true
+      # Hard gate: a compile error must stop here, not half-way through Gradle.
+      - name: Analyze (errors are fatal)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build release APK (arm64)
         run: |
