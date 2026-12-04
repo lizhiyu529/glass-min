@@ -103,63 +103,15 @@ jobs:
       # frame; before that the window chrome comes from the theme. Without
       # transparent bar colors here the nav bar is black on launch and stays
       # black on Android 11.
-      - name: Write edge-to-edge themes
+      - name: Copy edge-to-edge themes
         run: |
           set -e
           RES=android/app/src/main/res
-
-          mkdir -p "$RES/values" "$RES/values-v27"
-
-          cat > "$RES/values/styles.xml" <<'XML'
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@drawable/launch_background</item>
-        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-    </style>
-    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-    </style>
-</resources>
-XML
-
-          cat > "$RES/values-v27/styles.xml" <<'XML'
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@drawable/launch_background</item>
-        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-    </style>
-    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-    </style>
-</resources>
-XML
-
+          cp android-overlay/values/styles.xml "$RES/values/styles.xml"
+          mkdir -p "$RES/values-v27"
+          cp android-overlay/values-v27/styles.xml "$RES/values-v27/styles.xml"
           echo "--- values/styles.xml ---"
           cat "$RES/values/styles.xml"
-          echo "--- values-v27/styles.xml ---"
-          cat "$RES/values-v27/styles.xml"
 
       - name: Patch root gradle (disable lint, heap)
         run: |
