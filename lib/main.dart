@@ -267,6 +267,10 @@ class _DragTab extends StatelessWidget {
               left: 24 + clamped.dx,
               top: 110 + clamped.dy,
               child: GestureDetector(
+                // GlassCard paints through a shader layer that does not take
+                // part in hit testing, so deferToChild never fires. opaque
+                // makes the whole card area draggable.
+                behavior: HitTestBehavior.opaque,
                 onPanUpdate: (d) {
                   final Offset next = clamped + d.delta;
                   onMoved(
