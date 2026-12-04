@@ -142,8 +142,8 @@ const _tabs = [
   ),
   GlassTab(
     label: 'Switch',
-    icon: Icon(CupertinoIcons.toggle_off),
-    activeIcon: Icon(CupertinoIcons.toggle_on),
+    icon: Icon(CupertinoIcons.circle),
+    activeIcon: Icon(CupertinoIcons.circle_fill),
   ),
 ];
 
